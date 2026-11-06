@@ -1,14 +1,10 @@
-import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vitest/config';
+import vinext from "vinext";
+import { defineConfig } from "vite";
 
+// vinext owns the Next.js API surface on Vite. Keep Convex/Better Auth out:
+// this app is client-side — static Songbook data plus local IndexedDB.
 export default defineConfig({
-	plugins: [sveltekit()],
-	preview: {
-		host: '127.0.0.1',
-		port: 8471,
-		allowedHosts: ['.trycloudflare.com']
-	},
-	test: {
-		include: ['src/**/*.{test,spec}.{js,ts}']
-	}
+  server: { port: 3000 },
+  preview: { port: 3000 },
+  plugins: [vinext()],
 });
