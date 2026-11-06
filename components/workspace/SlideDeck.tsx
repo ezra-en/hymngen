@@ -13,7 +13,7 @@ export function SlideDeck({ hymn }: { hymn: icoHymn }) {
 	const [presenting, setPresenting] = useState(false);
 	const deckRef = useRef<HTMLDivElement>(null);
 
-	const slide = slides[index];
+	const slide = slides[Math.min(index, slides.length - 1)];
 
 	useEffect(() => {
 		function onFullscreenChange() {
@@ -25,6 +25,16 @@ export function SlideDeck({ hymn }: { hymn: icoHymn }) {
 
 	useEffect(() => {
 		function onKeyDown(event: KeyboardEvent) {
+			const target = event.target as HTMLElement | null;
+			if (
+				target?.isContentEditable ||
+				target?.tagName === 'INPUT' ||
+				target?.tagName === 'TEXTAREA' ||
+				target?.tagName === 'SELECT'
+			) {
+				return;
+			}
+
 			if (event.key === 'ArrowRight' || event.key === ' ') {
 				event.preventDefault();
 				setIndex((current) => Math.min(current + 1, slides.length - 1));

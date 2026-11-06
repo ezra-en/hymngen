@@ -6,20 +6,19 @@ export const icoInfoSchema = z.object({
 });
 
 export const icoStanzaSchema = z.object({
-	type: z.string(),
+	type: z.literal('Verse'),
 	verseNo: z.string(),
 	lines: z.string().array()
 });
 export type icoStanza = z.infer<typeof icoStanzaSchema>;
 
 export const icoRefrainSchema = z.object({
-	type: z.string(),
-	lines: z.string().array(),
-	verseNo: z.undefined().optional()
+	type: z.literal('Refrain'),
+	lines: z.string().array()
 });
 export type icoRefrain = z.infer<typeof icoRefrainSchema>;
 
-export const icoVerseSchema = z.union([icoStanzaSchema, icoRefrainSchema]);
+export const icoVerseSchema = z.discriminatedUnion('type', [icoStanzaSchema, icoRefrainSchema]);
 export type icoVerse = z.infer<typeof icoVerseSchema>;
 
 /** One presentable unit of Hymn text. The ` Ø` marker on the final slide signals end-of-song. */
@@ -31,7 +30,7 @@ export interface Slide {
 export const icoHymnSchema = z.object({
 	number: z.number(),
 	title: z.string(),
-	verses: z.union([icoStanzaSchema, icoRefrainSchema]).array(),
+	verses: icoVerseSchema.array(),
 	info: icoInfoSchema.array()
 });
 export type icoHymn = z.infer<typeof icoHymnSchema>;

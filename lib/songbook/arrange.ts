@@ -1,16 +1,16 @@
-import { icoRefrainSchema, icoStanzaSchema, type icoHymn, type icoVerse, type Slide } from './types';
+import { type icoHymn, type icoRefrain, type icoVerse, type Slide } from './types';
 
 /** Max estimated line width before a line is split in two. */
 const WIDE_LINE = 40.1;
 
 /**
  * How wide a line is, in the units the reflow rule understands. The default is
- * a character-class heuristic; a real measurer (DOM/canvas/pretxt) can be
+ * a character-class heuristic; a real measurer (DOM/canvas/pretext) can be
  * injected through `arrangeSlides` without changing the arrangement logic.
  */
 export type MeasureLine = (line: string) => number;
 
-export function estimateLineWidth(line: string): number {
+function estimateLineWidth(line: string): number {
 	const thin = line.match(/[fijlt,';]/g)?.length ?? 0;
 	const mid = line.match(/[abcdeghknopqrsuvxyzIJL ]/g)?.length ?? 0;
 	const wide = line.match(/[mwABCDEFGHKNOPQRSTUVXYZMW—]/g)?.length ?? 0;
@@ -58,15 +58,13 @@ function adjustVerseWidth(verse: icoVerse, measureLine: MeasureLine): string[] {
 }
 
 function parseVerse(verse: icoVerse, isLastSlide: boolean, measureLine: MeasureLine): Slide[] {
-	const isStanza = icoStanzaSchema.safeParse(verse);
-	const verseTitle = isStanza.success ? `${verse.type} ${isStanza.data.verseNo}` : verse.type;
+	const verseTitle = verse.type === 'Verse' ? `${verse.type} ${verse.verseNo}` : verse.type;
 
 	const lines = adjustVerseWidth(verse, measureLine);
 	const linesNum = lines.length;
 
 	let optimalLineNum = 5;
 	if (linesNum % 3 === 0) {
-		// 3, 6, 9
 		optimalLineNum = 3;
 	} else if (
 		(linesNum % 2 === 0 && linesNum > optimalLineNum && linesNum % 5 !== 0) ||
@@ -91,8 +89,8 @@ function parseVerse(verse: icoVerse, isLastSlide: boolean, measureLine: MeasureL
 		const chop = lines.slice(i * optimalLineNum, (i + 1) * optimalLineNum);
 		const isLastSlidePostReflow = i + 1 === vSlidesNum && isLastSlide;
 		const text = chop
-			.map((line, index) =>
-				`${line}${isLastSlidePostReflow && index + 1 === chop.length ? ' Ø' : ''}`
+			.map(
+				(line, index) => `${line}${isLastSlidePostReflow && index + 1 === chop.length ? ' Ø' : ''}`
 			)
 			.join('\n');
 		slides.push({ text, name: verseTitle });
@@ -108,11 +106,13 @@ function parseVerse(verse: icoVerse, isLastSlide: boolean, measureLine: MeasureL
  * `measureLine` is the layout seam: pass a real text measurer to replace the
  * heuristic without touching the composition rules.
  */
-export function arrangeSlides(song: icoHymn, measureLine: MeasureLine = estimateLineWidth): Slide[] {
+export function arrangeSlides(
+	song: icoHymn,
+	measureLine: MeasureLine = estimateLineWidth
+): Slide[] {
 	let verses = song.verses;
 
-	// A Refrain is the verse without a verse number.
-	const refrain = verses.find((verse) => icoRefrainSchema.safeParse(verse).success);
+	const refrain = verses.find((verse): verse is icoRefrain => verse.type === 'Refrain');
 	const hasRefrain = refrain !== undefined;
 	if (hasRefrain) {
 		verses = verses.filter((verse) => verse.type !== 'Refrain');

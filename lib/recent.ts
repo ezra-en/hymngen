@@ -70,7 +70,9 @@ export async function listRecent(): Promise<icoHymn[]> {
 
 	const db = await initDB();
 	const tx = db.transaction(STORE_NAME, 'readonly');
-	const stored = await request(tx.objectStore(STORE_NAME).index('timestamp').getAll(undefined, MAX_RECENT));
+	const stored = await request(
+		tx.objectStore(STORE_NAME).index('timestamp').getAll(undefined, MAX_RECENT)
+	);
 	db.close();
-	return stored.sort((a, b) => b.timestamp - a.timestamp);
+	return stored.toSorted((a, b) => b.timestamp - a.timestamp);
 }

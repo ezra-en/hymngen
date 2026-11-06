@@ -18,12 +18,18 @@ describe('arrangeSlides', () => {
 
 		expect(slides[0].name).toBe('Verse 1');
 		expect(slides.map((slide) => slide.name)).toEqual([
-			'Verse 1', 'Verse 1',
-			'Refrain', 'Refrain',
-			'Verse 2', 'Verse 2',
-			'Refrain', 'Refrain',
-			'Verse 3', 'Verse 3',
-			'Refrain', 'Refrain'
+			'Verse 1',
+			'Verse 1',
+			'Refrain',
+			'Refrain',
+			'Verse 2',
+			'Verse 2',
+			'Refrain',
+			'Refrain',
+			'Verse 3',
+			'Verse 3',
+			'Refrain',
+			'Refrain'
 		]);
 
 		const refrainText = slides

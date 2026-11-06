@@ -1,8 +1,5 @@
-import FlexSearch, {
-	type IndexOptions,
-	type IndexOptionsForDocumentSearch
-} from 'flexsearch';
-import { hymns } from '@/lib/songbook/data';
+import FlexSearch, { type IndexOptions, type IndexOptionsForDocumentSearch } from 'flexsearch';
+import { hymnByNumber, hymns } from '@/lib/songbook/data';
 import type { icoHymn } from '@/lib/songbook/types';
 
 export interface GroupedHymnResults {
@@ -16,10 +13,6 @@ interface IndexedHymn {
 	title: string;
 	verseContent: string;
 }
-
-const EMPTY: GroupedHymnResults = { byNumber: [], byTitle: [], byContent: [] };
-
-const byNumber = new Map<number, icoHymn>(hymns.map((hymn) => [hymn.number, hymn]));
 
 type FieldDescriptor = IndexOptions<IndexedHymn, false> & {
 	field: string;
@@ -51,14 +44,20 @@ const options: DocumentDescriptor = {
 	suggest: true
 };
 
-const index = new FlexSearch.Document<IndexedHymn>(options);
+let index: FlexSearch.Document<IndexedHymn> | undefined;
 
-for (const hymn of hymns) {
-	const verseContent = hymn.verses
-		.map((verse, index) => `Verse ${index + 1}: ${verse.lines.join(' ')}`)
-		.join('\n');
-
-	index.add({ number: hymn.number, title: hymn.title, verseContent });
+function getIndex(): FlexSearch.Document<IndexedHymn> {
+	if (!index) {
+		const created = new FlexSearch.Document<IndexedHymn>(options);
+		for (const hymn of hymns) {
+			const verseContent = hymn.verses
+				.map((verse, position) => `Verse ${position + 1}: ${verse.lines.join(' ')}`)
+				.join('\n');
+			created.add({ number: hymn.number, title: hymn.title, verseContent });
+		}
+		index = created;
+	}
+	return index;
 }
 
 function contentScore(hymn: icoHymn, query: string): number {
@@ -83,9 +82,9 @@ interface FieldHits {
  * An empty query yields empty groups; the view renders Recent hymns instead.
  */
 export function searchHymns(query: string, limit = 15): GroupedHymnResults {
-	if (query === '') return { ...EMPTY };
+	if (query === '') return { byNumber: [], byTitle: [], byContent: [] };
 
-	const results = index.search(query, {
+	const results = getIndex().search(query, {
 		enrich: true,
 		suggest: true,
 		limit
@@ -99,7 +98,7 @@ export function searchHymns(query: string, limit = 15): GroupedHymnResults {
 		for (const hit of result.result) {
 			// Without a stored document, enriched hits are raw ids.
 			const id = typeof hit === 'object' ? hit.id : hit;
-			const hymn = byNumber.get(id);
+			const hymn = hymnByNumber.get(id);
 			if (!hymn) continue;
 
 			if (result.field === 'verseContent') {

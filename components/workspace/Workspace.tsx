@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { getSongNum } from '@/lib/songbook/data';
+import { getSongNum, getSongbookPrefix } from '@/lib/songbook/data';
 import { exportSong } from '@/lib/songbook/render';
 import type { icoHymn } from '@/lib/songbook/types';
 import { searchHymns } from '@/lib/search/hymnSearch';
@@ -32,7 +32,7 @@ export function Workspace() {
 
 	async function generate() {
 		if (!hymn) return;
-		toast(`Generating AH${hymn.number} PPTX`);
+		toast(`Generating ${getSongbookPrefix()}${hymn.number} PPTX`);
 		try {
 			await exportSong(hymn);
 		} catch (error) {
@@ -80,9 +80,7 @@ export function Workspace() {
 					<HymnGroup heading="Recent" hymns={recent} onSelect={selectHymn} />
 				)}
 
-				{query !== '' && !hasResults && (
-					<p className="text-sm text-neutral-500">No song found.</p>
-				)}
+				{query !== '' && !hasResults && <p className="text-sm text-neutral-500">No song found.</p>}
 
 				{grouped.byNumber.length > 0 && (
 					<HymnGroup heading="By Number" hymns={grouped.byNumber} onSelect={selectHymn} />

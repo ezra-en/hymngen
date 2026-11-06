@@ -35,7 +35,7 @@ function addSlideNumber(currentSlide: number, totalSlides: number, slide: PptxSl
 	});
 }
 
-export function renderSlide(
+function renderSlide(
 	pptx: PptxLike,
 	slideNumber: number,
 	slideTotal: number,
@@ -111,10 +111,7 @@ async function createPptx(): Promise<PptxLike> {
  * Export one Hymn as a dated PPTX file. Slide construction is delegated to the
  * arrangement module; the Songbook prefix comes from the data seam.
  */
-export async function exportSong(
-	song: icoHymn,
-	options: ExportOptions = {}
-): Promise<PptxLike> {
+export async function exportSong(song: icoHymn, options: ExportOptions = {}): Promise<PptxLike> {
 	const pptx = options.pptx ?? (await createPptx());
 	const now = options.now ?? new Date();
 	const prefix = getSongbookPrefix();

@@ -39,9 +39,7 @@ describe('PPTX export adapter', () => {
 	});
 
 	it('writes one file named with date, prefix and padded number', () => {
-		expect(exportFileName(hymn, 'AH', friday)).toBe(
-			'2026-11-07 AH100 Great Is Thy Faithfulness'
-		);
+		expect(exportFileName(hymn, 'AH', friday)).toBe('2026-11-07 AH100 Great Is Thy Faithfulness');
 	});
 
 	it('draws every arranged slide through the injected writer', async () => {
