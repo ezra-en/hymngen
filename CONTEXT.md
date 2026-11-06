@@ -1,0 +1,14 @@
+# CONTEXT.md — hymngen domain glossary
+
+Names for good seams. Use these terms when naming modules and interfaces.
+
+- **Hymn**: one numbered song with a title, verses, and an optional refrain (`icoHymn`).
+- **Songbook**: the full collection (SDAH) plus its prefix; owns the data seam (`SDAH.json`).
+- **Verse / Stanza**: a numbered block of lines. **Refrain** (aka Chorus): the unnumbered block interleaved after every verse.
+- **Slide**: one presentable unit of text (`{ text, name }`). The ` Ø` marker on the final slide signals end-of-song.
+- **Slide arrangement**: the Verse→Slide composition — line-width reflow, verse chunking, Refrain interleave, end marker. Lives behind `arrangeSlides(hymn)`.
+- **Slide deck**: the ordered slides for one Hymn with navigation state (current/total). Computed once per Hymn.
+- **Presentation**: fullscreen + clipboard behavior over a Slide deck.
+- **Hymn search**: number / title / lyric lookup over the Songbook, returning results grouped by match kind.
+- **Recent hymns**: the last few selected Hymns, persisted locally. Writes happen at the selection seam only.
+- **Workspace**: the Hymn selection shell (input + search + export + present actions).

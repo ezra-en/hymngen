@@ -21,6 +21,12 @@ export type icoRefrain = z.infer<typeof icoRefrainSchema>;
 export const icoVerseSchema = z.union([icoStanzaSchema, icoRefrainSchema]);
 export type icoVerse = z.infer<typeof icoVerseSchema>;
 
+/** One presentable unit of Hymn text. The ` Ø` marker on the final slide signals end-of-song. */
+export interface Slide {
+	text: string;
+	name?: string;
+}
+
 export const icoHymnSchema = z.object({
 	number: z.number(),
 	title: z.string(),

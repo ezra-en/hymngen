@@ -5,29 +5,29 @@
 	import * as Command from '$lib/components/ui/command/index.js';
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { cn } from '$lib/utils.js';	import { hymns } from '$lib/songbook/parsers';
+	import { cn } from '$lib/utils.js';
+	import { hymns } from '$lib/songbook/parsers';
 	import type { icoHymn } from '$lib/songbook/types';
-	import { addRecentHymn, getRecentHymns } from '$lib/cache/hymnCache';
+	import { searchHymns, type GroupedHymnResults } from '$lib/search/hymnSearch';
+	import { listRecent, recordRecent } from '$lib/cache/hymnCache';
 
 	let open = false;
 	export let setSelectedSong = 0;
 	let recentHymns: icoHymn[] = [];
+	let searchString = '';
 
-	let selectedValue = 'Find a song...';	$: {
-		const song = hymns.find((hymn) => hymn.number === setSelectedSong);
-		if (song) {
-			selectedValue = `${song.number}: ${song.title}`;
-			addRecentHymn(song).then(() => {
-				getRecentHymns().then(hymns => {
-					recentHymns = hymns;
-				});
-			});
-		}
-	}
+	// Pure derivation: the selected Hymn's label. Writes happen at the
+	// selection seam (selectHymn) only — never from a derivation.
+	$: selectedHymn = hymns.find((hymn) => hymn.number === setSelectedSong);
+	$: selectedValue = selectedHymn ? `${selectedHymn.number}: ${selectedHymn.title}` : 'Find a song...';
+
+	// Hymn search module owns the index, ranking, and grouping.
+	let grouped: GroupedHymnResults = { byNumber: [], byTitle: [], byContent: [] };
+	$: grouped = searchHymns(searchString);
 
 	// Load recent hymns on mount
 	onMount(async () => {
-		recentHymns = await getRecentHymns();
+		recentHymns = await listRecent();
 	});
 
 	// We want to refocus the trigger button when the user selects
@@ -39,129 +39,12 @@
 			document.getElementById(triggerId)?.focus();
 		});
 	}
-	import FlexSearch from 'flexsearch';
-	// Create an optimized index for different search types
-	let index = new FlexSearch.Document({
-		document: {
-			id: 'number',
-			index: [
-				{
-					field: 'number',
-					tokenize: 'strict',
-					optimize: true,
-					resolution: 9
-				},
-				{
-					field: 'title',
-					tokenize: 'forward',
-					optimize: true,
-					resolution: 9
-				},
-				{
-					field: 'verseContent',
-					tokenize: 'full',
-					optimize: true,
-					resolution: 9,
-					minlength: 3,
-					context: {
-						depth: 2,
-						resolution: 9
-					}
-				}
-			]
-		},
-		tokenize: 'reverse',
-		suggest: true
-	});
 
-	// Process hymns and add to index
-	for (const hymn of hymns) {
-		// Combine all verse content for full-text search with verse numbers
-		const verseContent = hymn.verses
-			.map((verse, idx) => `Verse ${idx + 1}: ${verse.lines.join(' ')}`)
-			.join('\n');
-
-		index.add({
-			...hymn,
-			verseContent
-		});
-	}
-
-	let filteredResults: any[] = [];
-	let searchString = '';
-	interface GroupedResults {
-		byNumber: icoHymn[];
-		byTitle: icoHymn[];
-		byContent: icoHymn[];
-	}
-
-	// Process search results
-	$: {
-		if (searchString === '') {
-			filteredResults = [];
-		} else {
-			// Search across all fields
-			const results = index.search(searchString, {
-				enrich: true,
-				suggest: true,
-				limit: 15
-			}); // Group results by field type
-			const grouped: GroupedResults = {
-				byNumber: [],
-				byTitle: [],
-				byContent: []
-			};
-
-			const seenHymns = new Set<number>();
-			const contentScores = new Map<number, number>();
-
-			results.forEach((result) => {
-				result.result.forEach((hit) => {
-					const hymn = hymns[hit - 1]; // Adjust for 0-based array
-
-					if (result.field === 'verseContent') {
-						// Calculate relevance score based on exact phrase matches
-						const score = hymn.verses.reduce((total, verse) => {
-							const content = verse.lines.join(' ').toLowerCase();
-							const searchTerms = searchString.toLowerCase().split(' ');
-
-							// Exact phrase match gets highest score
-							if (content.includes(searchString.toLowerCase())) {
-								return total + 10;
-							}
-
-							// All words in order but not consecutive still good
-							if (searchTerms.every((term) => content.includes(term))) {
-								return total + 5;
-							}
-
-							// Individual word matches get lower score
-							return total + searchTerms.filter((term) => content.includes(term)).length;
-						}, 0);
-
-						contentScores.set(hymn.number, score);
-					}
-
-					if (!seenHymns.has(hymn.number)) {
-						if (result.field === 'number') {
-							grouped.byNumber.push(hymn);
-						} else if (result.field === 'title') {
-							grouped.byTitle.push(hymn);
-						} else if (result.field === 'verseContent') {
-							grouped.byContent.push(hymn);
-						}
-						seenHymns.add(hymn.number);
-					}
-				});
-			});
-
-			// Sort content results by relevance score
-			grouped.byContent.sort((a, b) => {
-				return (contentScores.get(b.number) || 0) - (contentScores.get(a.number) || 0);
-			});
-
-			filteredResults = grouped;
-		}
+	async function selectHymn(hymn: icoHymn, triggerId: string) {
+		setSelectedSong = hymn.number;
+		await recordRecent(hymn);
+		recentHymns = await listRecent();
+		closeAndFocusTrigger(triggerId);
 	}
 </script>
 
@@ -179,7 +62,8 @@
 		</Button>
 	</Popover.Trigger>
 	<Popover.Content class="min-w-[200px] p-0" side="bottom" avoidCollisions={false} align="start">
-		<Command.Root shouldFilter={false}>			<Command.Input placeholder="Search songs..." class="h-9" bind:value={searchString} />
+		<Command.Root shouldFilter={false}>
+			<Command.Input placeholder="Search songs..." class="h-9" bind:value={searchString} />
 			<Command.Empty>No song found.</Command.Empty>
 			<Command.List>
 				{#if searchString === '' && recentHymns.length > 0}
@@ -188,8 +72,7 @@
 							<Command.Item
 								value={`${hymn.number}: ${hymn.title}`}
 								onSelect={() => {
-									setSelectedSong = hymn.number;
-									closeAndFocusTrigger(ids.trigger);
+									selectHymn(hymn, ids.trigger);
 								}}
 							>
 								<div class="flex flex-col">
@@ -198,17 +81,16 @@
 							</Command.Item>
 						{/each}
 					</Command.Group>
-				{:else if !filteredResults?.byNumber && searchString !== ''}
+				{:else if grouped.byNumber.length === 0 && grouped.byTitle.length === 0 && grouped.byContent.length === 0 && searchString !== ''}
 					<Command.Empty>No song found.</Command.Empty>
 				{:else}
-					{#if filteredResults.byNumber?.length > 0}
+					{#if grouped.byNumber?.length > 0}
 						<Command.Group heading="By Number">
-							{#each filteredResults.byNumber as hymn}
+							{#each grouped.byNumber as hymn}
 								<Command.Item
 									value={`${hymn.number}: ${hymn.title}`}
 									onSelect={() => {
-										setSelectedSong = hymn.number;
-										closeAndFocusTrigger(ids.trigger);
+										selectHymn(hymn, ids.trigger);
 									}}
 								>
 									<div class="flex flex-col">
@@ -219,14 +101,13 @@
 						</Command.Group>
 					{/if}
 
-					{#if filteredResults.byTitle?.length > 0}
+					{#if grouped.byTitle?.length > 0}
 						<Command.Group heading="By Title">
-							{#each filteredResults.byTitle as hymn}
+							{#each grouped.byTitle as hymn}
 								<Command.Item
 									value={`${hymn.number}: ${hymn.title}`}
 									onSelect={() => {
-										setSelectedSong = hymn.number;
-										closeAndFocusTrigger(ids.trigger);
+										selectHymn(hymn, ids.trigger);
 									}}
 								>
 									<Check
@@ -243,14 +124,13 @@
 						</Command.Group>
 					{/if}
 
-					{#if filteredResults.byContent?.length > 0}
+					{#if grouped.byContent?.length > 0}
 						<Command.Group heading="In Lyrics">
-							{#each filteredResults.byContent as hymn}
+							{#each grouped.byContent as hymn}
 								<Command.Item
 									value={`${hymn.number}: ${hymn.title}`}
 									onSelect={() => {
-										setSelectedSong = hymn.number;
-										closeAndFocusTrigger(ids.trigger);
+										selectHymn(hymn, ids.trigger);
 									}}
 								>
 									<Check
