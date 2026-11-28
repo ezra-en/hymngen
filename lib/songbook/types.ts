@@ -30,6 +30,12 @@ export interface Slide {
 export const icoHymnSchema = z.object({
 	number: z.number(),
 	title: z.string(),
+	/**
+	 * Optional explicit stanza order, e.g. "R V2 R V3 R V4". Tokens are `R`
+	 * (refrain) or a verse number (`V2` or `2`). Omit to interleave the refrain
+	 * after every verse.
+	 */
+	order: z.string().optional(),
 	verses: icoVerseSchema.array(),
 	info: icoInfoSchema.array()
 });

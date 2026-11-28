@@ -6461,6 +6461,7 @@
     {
       "number": 93,
       "title": "All Things Bright and Beautiful",
+      "order": "R V2 R V3 R V4 R V5 R",
       "verses": [
         {
           "type": "Refrain",
@@ -30829,7 +30830,7 @@
           "type": "Verse",
           "verseNo": "1",
           "lines": [
-            "How far from? I asked, as on",
+            "How far from home? I asked, as on",
             "I bent my steps — the watchman spake:",
             "\"The long, dark night is almost gone,",
             "The morning soon will break.",
@@ -30877,7 +30878,7 @@
             "And dried the mourner's tear.",
             "Then weep no more, since we shall meet",
             "Where weary footsteps never roam —",
-            "Our trails past, our joys complete,",
+            "Our trials past, our joys complete,",
             "Safe in our Father's home."
           ]
         }

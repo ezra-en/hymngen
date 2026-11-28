@@ -65,4 +65,55 @@ describe('arrangeSlides', () => {
 
 		expect(alwaysWide).toBeGreaterThan(heuristic);
 	});
+
+	it('honors a declared stanza order (hymn 93 opens with the refrain)', () => {
+		const hymn = hymns.find((candidate) => candidate.number === 93)!;
+		const slides = arrangeSlides(hymn);
+
+		expect(slides.map((slide) => slide.name)).toEqual([
+			'Refrain',
+			'Verse 2',
+			'Refrain',
+			'Verse 3',
+			'Refrain',
+			'Verse 4',
+			'Refrain',
+			'Verse 5',
+			'Refrain'
+		]);
+		expect(slides[slides.length - 1].text).toContain(' Ø');
+	});
+
+	it('accepts every declared order in the Songbook', () => {
+		const ordered = hymns.filter((hymn) => hymn.order !== undefined);
+
+		expect(ordered.length).toBeGreaterThan(0);
+		for (const hymn of ordered) {
+			expect(() => arrangeSlides(hymn), `hymn ${hymn.number}`).not.toThrow();
+		}
+	});
+
+	it('applies an explicit order to any hymn', () => {
+		const hymn = hymns.find((candidate) => candidate.number === 93)!;
+		const slides = arrangeSlides({ ...hymn, order: 'V3 R V2' });
+
+		expect(slides.map((slide) => slide.name)).toEqual(['Verse 3', 'Refrain', 'Verse 2']);
+		expect(slides[slides.length - 1].text).toContain(' Ø');
+		expect(slides[0].text).not.toContain(' Ø');
+	});
+
+	it('fails loudly when an order references a missing verse', () => {
+		const hymn = hymns.find((candidate) => candidate.number === 93)!;
+
+		expect(() => arrangeSlides({ ...hymn, order: 'V9' })).toThrow(/verse 9/);
+		expect(() => arrangeSlides({ ...hymn, order: '   ' })).toThrow(/empty stanza order/);
+	});
+
+	it('fails loudly when an order uses a missing refrain', () => {
+		const hymn = hymns.find(
+			(candidate) => !candidate.verses.some((verse) => verse.type === 'Refrain')
+		)!;
+
+		expect(() => arrangeSlides({ ...hymn, order: 'R V1' })).toThrow(/refrain/);
+	});
 });

@@ -110,6 +110,8 @@ export function arrangeSlides(
 	song: icoHymn,
 	measureLine: MeasureLine = estimateLineWidth
 ): Slide[] {
+	if (song.order !== undefined) return arrangeByOrder(song, song.order, measureLine);
+
 	let verses = song.verses;
 
 	const refrain = verses.find((verse): verse is icoRefrain => verse.type === 'Refrain');
@@ -131,4 +133,42 @@ export function arrangeSlides(
 	});
 
 	return verseSlides;
+}
+
+/**
+ * Arrange a Hymn that declares its own order. Tokens are `R`/`C`/`Refrain`
+ * for the refrain and `V2`/`2` for a verse number. Anything the Hymn does not
+ * contain is a data error and fails loudly during tests.
+ */
+function arrangeByOrder(song: icoHymn, order: string, measureLine: MeasureLine): Slide[] {
+	const versesByNumber = new Map<string, icoVerse>();
+	let refrain: icoRefrain | undefined;
+
+	for (const verse of song.verses) {
+		if (verse.type === 'Refrain') refrain ??= verse;
+		else versesByNumber.set(verse.verseNo, verse);
+	}
+
+	const tokens = order.trim().split(/\s+/).filter(Boolean);
+	if (tokens.length === 0) throw new Error(`Hymn ${song.number}: empty stanza order`);
+
+	const sequence = tokens.map((token) => {
+		if (/^(r|c|refrain|chorus)$/i.test(token)) {
+			if (!refrain) throw new Error(`Hymn ${song.number}: order uses a refrain, but none exists`);
+			return refrain;
+		}
+
+		const number = token.replace(/^(v|verse)/i, '');
+		const verse = versesByNumber.get(number);
+		if (!verse) {
+			throw new Error(
+				`Hymn ${song.number}: order references verse ${number}, which does not exist`
+			);
+		}
+		return verse;
+	});
+
+	return sequence.flatMap((verse, index) =>
+		parseVerse(verse, index === sequence.length - 1, measureLine)
+	);
 }
