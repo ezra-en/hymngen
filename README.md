@@ -62,3 +62,15 @@ for the domain terms.
 `lib/songbook/render.ts` builds the PPTX with PptxGenJS (loaded lazily in the
 browser, since it ships CJS). The file is named for the coming Sabbath, e.g.
 `2026-11-07 AH100 Great Is Thy Faithfulness.pptx`.
+
+## Preview and deploy
+
+Production is Vercel (`hymngen.ezraen.dev`), currently still serving `main`.
+Pushing a branch creates a preview deployment.
+
+`vercel.json` builds the vinext app and then runs
+`scripts/static-export.mjs`, which boots `vinext start`, fetches the single `/`
+route, and writes the SSR HTML next to the hashed client assets into
+`dist/static`. This works around vinext's `output: 'export'` prerender hook not
+firing under the current Vite 8 / rolldown build. The result is a plain static
+site with working hydration.

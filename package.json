@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "export:static": "node scripts/static-export.mjs",
     "start": "vinext start",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",

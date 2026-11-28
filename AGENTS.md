@@ -26,3 +26,6 @@ ask for the grant instead of working around it.
   localStorage under `hymngen-theme`.
 - The slide canvas stays light in both themes on purpose — it previews the
   exported PPTX.
+- Vercel previews use `vercel.json` → `scripts/static-export.mjs`, a static
+  snapshot of the single route. Do not point `outputDirectory` at `dist/client`
+  or `dist/server`; neither is directly serveable.
