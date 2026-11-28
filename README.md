@@ -75,6 +75,13 @@ recomputed from the Hymn at grouping time.
 browser, since it ships CJS). The file is named for the coming Sabbath, e.g.
 `2026-11-07 AH100 Great Is Thy Faithfulness.pptx`.
 
+## Presentation
+
+Fullscreen mode keeps the deck mounted across Hymn switches, so the bottom
+overlay can jump to another Hymn number, step slides and exit without dropping
+out of presentation. `f` toggles fullscreen; arrows and space step, Home/End
+jump to the ends. The overlay also shows the current hymn title and counter.
+
 ## Offline
 
 The app is an installable PWA. `public/manifest.webmanifest` and the icons in

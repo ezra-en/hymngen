@@ -24,3 +24,6 @@ Names for good seams. Use these terms when naming modules and interfaces.
   thing that touches the DOM.
 - **Slide surface**: the always-light canvas that previews the light PPTX deck,
   independent of the app chrome's theme.
+- **Presenter overlay**: the in-fullscreen control pill (title, step, hymn jump,
+  exit). The slide surface stays mounted while the Hymn changes so fullscreen is
+  never dropped.

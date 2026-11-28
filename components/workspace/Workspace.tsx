@@ -93,10 +93,10 @@ export function Workspace() {
 			<div className="min-w-0 lg:sticky lg:top-24">
 				{hymn ? (
 					<SlideDeck
-						key={hymn.number}
 						hymn={hymn}
 						exporting={exporting}
 						onExport={() => void exportHymn(hymn)}
+						onSelectHymn={selectHymn}
 					/>
 				) : (
 					<EmptyDeck />
