@@ -7,7 +7,8 @@
  * write the SSR HTML next to the hashed client assets.
  */
 import { spawn } from 'node:child_process';
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +36,50 @@ async function waitForServer(child, timeoutMs = 60_000) {
 	throw new Error(`vinext start did not respond within ${timeoutMs}ms`);
 }
 
+async function collectFiles(dir, prefix = '') {
+	const entries = await readdir(dir, { withFileTypes: true });
+	const urls = [];
+
+	for (const entry of entries) {
+		const entryUrl = `${prefix}/${entry.name}`;
+		if (entry.isDirectory()) {
+			urls.push(...(await collectFiles(join(dir, entry.name), entryUrl)));
+		} else if (entry.name !== 'sw.js' && !entry.name.endsWith('.map')) {
+			urls.push(entryUrl);
+		}
+	}
+
+	return urls;
+}
+
+/**
+ * Bake the hashed asset list into the service worker. `cache.addAll` on install
+ * is what makes the app usable offline after the first visit.
+ */
+async function injectServiceWorker() {
+	const swPath = join(outDir, 'sw.js');
+	const files = (await collectFiles(outDir)).toSorted();
+	const precache = ['/', ...files.filter((file) => file !== '/index.html')];
+	const version = createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
+	const source = await readFile(swPath, 'utf8');
+
+	if (
+		!source.includes('__HYMN_BUILD_VERSION__') ||
+		!source.includes('/* __HYMN_PRECACHE__ */ []')
+	) {
+		throw new Error('sw.js is missing its build placeholders');
+	}
+
+	await writeFile(
+		swPath,
+		source
+			.replace('__HYMN_BUILD_VERSION__', version)
+			.replace('/* __HYMN_PRECACHE__ */ []', JSON.stringify(precache))
+	);
+
+	return { version, count: precache.length };
+}
+
 await rm(outDir, { recursive: true, force: true });
 await mkdir(outDir, { recursive: true });
 
@@ -56,7 +101,12 @@ try {
 		recursive: true,
 		filter: (source) => !source.split(/[\\/]/).includes('.vite')
 	});
-	console.log(`Static export ready: dist/static (${html.length} bytes of HTML)`);
+
+	const sw = await injectServiceWorker();
+	console.log(
+		`Static export ready: dist/static (${html.length} bytes of HTML, ` +
+			`${sw.count} precached files, cache ${sw.version})`
+	);
 } catch (error) {
 	if (stderr) process.stderr.write(stderr);
 	throw error;

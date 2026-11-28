@@ -29,3 +29,6 @@ ask for the grant instead of working around it.
 - Vercel previews use `vercel.json` → `scripts/static-export.mjs`, a static
   snapshot of the single route. Do not point `outputDirectory` at `dist/client`
   or `dist/server`; neither is directly serveable.
+- `public/sw.js` is a template: the export script replaces the version and
+  precache placeholders. If the build says "sw.js is missing its build
+  placeholders", restore the comments rather than editing `dist/`.

@@ -75,6 +75,18 @@ recomputed from the Hymn at grouping time.
 browser, since it ships CJS). The file is named for the coming Sabbath, e.g.
 `2026-11-07 AH100 Great Is Thy Faithfulness.pptx`.
 
+## Offline
+
+The app is an installable PWA. `public/manifest.webmanifest` and the icons in
+`public/icons/` are served with the app; `scripts/static-export.mjs` bakes the
+hashed asset list into `public/sw.js` at build time, so the first visit
+precaches the whole app — including the lazily imported PptxGenJS chunk.
+Hymn lookup, search and PPTX export all work with no network afterwards.
+
+The worker registers only in production builds (`import.meta.env.PROD`); the dev
+server never caches. `/sw.js` is served with `must-revalidate` so a deploy is
+picked up on the next navigation.
+
 ## Preview and deploy
 
 Production is Vercel (`hymngen.ezraen.dev`), currently still serving `main`.
