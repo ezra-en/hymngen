@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 const GROUPS = [
 	{ key: 'byNumber', heading: 'Number' },
 	{ key: 'byTitle', heading: 'Title' },
-	{ key: 'byContent', heading: 'Lyrics' }
+	{ key: 'byContent', heading: 'Lyrics' },
+	{ key: 'bySimilarTitle', heading: 'Close matches' }
 ] as const;
 
 export function HymnSearch({
@@ -26,8 +27,13 @@ export function HymnSearch({
 	onSelect: (hymn: icoHymn) => void;
 	onExport: (hymn: icoHymn) => void;
 }) {
-	const matches = grouped.byNumber.length + grouped.byTitle.length + grouped.byContent.length;
-	const firstResult = grouped.byNumber[0] ?? grouped.byTitle[0] ?? grouped.byContent[0];
+	const matches =
+		grouped.byNumber.length +
+		grouped.byTitle.length +
+		grouped.byContent.length +
+		grouped.bySimilarTitle.length;
+	const firstResult =
+		grouped.byNumber[0] ?? grouped.byTitle[0] ?? grouped.byContent[0] ?? grouped.bySimilarTitle[0];
 
 	return (
 		<div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">

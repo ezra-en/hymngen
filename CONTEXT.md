@@ -10,6 +10,9 @@ Names for good seams. Use these terms when naming modules and interfaces.
 - **Slide deck**: the ordered slides for one Hymn with navigation state (current/total). Computed once per Hymn.
 - **Presentation**: fullscreen + clipboard behavior over a Slide deck.
 - **Hymn search**: number / title / lyric lookup over the Songbook, returning results grouped by match kind.
+- **Close match**: a title within a small edit budget of the query (Damerau-Levenshtein,
+  per word). Shown only when it is strictly better than the exact title hits, so it
+  rescues typos without adding noise to good queries.
 - **Recent hymns**: the last few selected Hymns, persisted locally. Writes happen at the selection seam only.
 - **Workspace**: the Hymn selection shell (input + search + export + present actions).
 - **Theme preference**: Light / Dark / System, persisted per browser. System is the

@@ -57,6 +57,13 @@ chunking, Refrain interleave, end-of-song marker. `MeasureLine` is the
 measurement seam; the default is a character-class heuristic. See `CONTEXT.md`
 for the domain terms.
 
+## Search
+
+FlexSearch handles number, title-prefix and lyric lookup. `lib/search/fuzzy.ts`
+adds bounded Damerau-Levenshtein matching over title tokens for typos
+("Ubder" → "Under His Wings"). Close matches render as their own group and only
+when they beat every exact title hit, so ordinary queries stay clean.
+
 ## Export
 
 `lib/songbook/render.ts` builds the PPTX with PptxGenJS (loaded lazily in the
