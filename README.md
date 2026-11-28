@@ -1,38 +1,64 @@
-# create-svelte
+# HymnGen
 
-Everything you need to build a Svelte project, powered by [`create-svelte`](https://github.com/sveltejs/kit/tree/main/packages/create-svelte).
+Turn hymns from the SDA Hymnal into dated PowerPoint decks.
 
-## Creating a project
+## Stack
 
-If you're seeing this, you've probably already done this step. Congrats!
+- **React 19 + vinext** — Next-style app router on Vite.
+- **Tailwind CSS v4** — CSS-first tokens in `app/globals.css`.
+- **Bun** for installs, **Vitest** for tests, **oxlint/oxfmt** for lint/format,
+  **tsrs** for typechecking.
+- Static Songbook data (`lib/songbook/SDAH.json`), IndexedDB for recents.
+  There is no server-side data store.
 
-```bash
-# create a new project in the current directory
-npm create svelte@latest
-
-# create a new project in my-app
-npm create svelte@latest my-app
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+## Commands
 
 ```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+bun install
+bun run dev         # vite dev on :3000
+bun run build
+bun run test
+bun run typecheck   # tsrs --noEmit
+bun run lint        # oxlint
+bun run format      # oxfmt
 ```
 
-## Building
+## Layout
 
-To create a production version of your app:
-
-```bash
-npm run build
+```
+app/            routes, layout, global CSS tokens
+components/     theme/ (provider + toggle), ui/ (primitives), workspace/
+lib/            songbook/ (data, arrange, export), search/, recent, theme
+test/           vitest suites
+legacy/         old SvelteKit + Tauri app — kept for reference, not built
 ```
 
-You can preview the production build with `npm run preview`.
+`legacy/` is excluded from `tsconfig.json`, oxlint and oxfmt. Nothing in the
+live app imports it.
 
-> To deploy your app, you may need to install an [adapter](https://kit.svelte.dev/docs/adapters) for your target environment.
+## Theming
+
+Three preferences: **Light**, **Dark**, **System** (default). `lib/theme.ts` holds
+the pure logic; `components/theme/theme-provider.tsx` owns state.
+
+- The `dark` class on `<html>` is the only switch; `color-scheme` follows it in
+  CSS so native controls and scrollbars match.
+- `themeInitScript` runs in `<head>` before first paint, so a dark preference
+  never flashes light. The provider adopts the same value after mount.
+- System mode listens to `prefers-color-scheme`; changes sync across tabs.
+- The slide canvas (`--slide`, `--slide-foreground`, …) deliberately does **not**
+  change with the theme: it previews the light PPTX, and presentation mode stays
+  light too.
+
+## Slide arrangement
+
+`lib/songbook/arrange.ts` owns Verse→Slide composition: line-width reflow, verse
+chunking, Refrain interleave, end-of-song marker. `MeasureLine` is the
+measurement seam; the default is a character-class heuristic. See `CONTEXT.md`
+for the domain terms.
+
+## Export
+
+`lib/songbook/render.ts` builds the PPTX with PptxGenJS (loaded lazily in the
+browser, since it ships CJS). The file is named for the coming Sabbath, e.g.
+`2026-11-07 AH100 Great Is Thy Faithfulness.pptx`.

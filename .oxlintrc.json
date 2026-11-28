@@ -14,15 +14,5 @@
     "builtin": true,
     "browser": true
   },
-  "ignorePatterns": [
-    "dist",
-    ".next",
-    ".vinext",
-    "src",
-    "src-tauri",
-    "static",
-    "node_modules",
-    "char-width-estimator.ts",
-    "scratch.ts"
-  ]
+  "ignorePatterns": ["dist", ".next", ".vinext", "legacy", "node_modules"]
 }

@@ -15,3 +15,14 @@ Secrets live in the vault at `https://vault.ezraen.dev` and are injected by the
 
 If something is missing, check `keyfob ls` before assuming it is ungranted, and
 ask for the grant instead of working around it.
+
+## Layout
+
+- Live app: `app/`, `components/`, `lib/`, `test/`.
+- `legacy/` is the old SvelteKit + Tauri app. It is excluded from `tsconfig.json`,
+  oxlint and oxfmt, and nothing live imports it. Do not add it back to the build.
+- Theme logic is split: `lib/theme.ts` is pure and testable;
+  `components/theme/theme-provider.tsx` owns DOM state. Keep preferences in
+  localStorage under `hymngen-theme`.
+- The slide canvas stays light in both themes on purpose — it previews the
+  exported PPTX.

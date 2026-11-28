@@ -25,13 +25,15 @@ export interface ExportOptions {
 
 function addSlideNumber(currentSlide: number, totalSlides: number, slide: PptxSlideLike) {
 	slide.addText(`${currentSlide}/${totalSlides}`, {
-		x: '90%',
-		y: '90%',
-		fontFace: 'Montserrat ExtraBold',
-		fontSize: 24,
-		bold: true,
-		w: 1.0,
-		h: 0.5
+		x: 0,
+		y: '91%',
+		w: '100%',
+		h: 0.35,
+		align: 'right',
+		margin: 0,
+		fontFace: 'Montserrat SemiBold',
+		fontSize: 14,
+		color: '595959'
 	});
 }
 
@@ -130,6 +132,8 @@ export async function exportSong(song: icoHymn, options: ExportOptions = {}): Pr
 		);
 	});
 
-	pptx.writeFile({ fileName: exportFileName(song, prefix, now) });
+	// PptxGenJS resolves this once the browser download starts; awaiting it
+	// keeps the caller's loading state honest.
+	await pptx.writeFile({ fileName: exportFileName(song, prefix, now) });
 	return pptx;
 }

@@ -12,3 +12,9 @@ Names for good seams. Use these terms when naming modules and interfaces.
 - **Hymn search**: number / title / lyric lookup over the Songbook, returning results grouped by match kind.
 - **Recent hymns**: the last few selected Hymns, persisted locally. Writes happen at the selection seam only.
 - **Workspace**: the Hymn selection shell (input + search + export + present actions).
+- **Theme preference**: Light / Dark / System, persisted per browser. System is the
+  default and follows the OS.
+- **Resolved theme**: the concrete light/dark result of a preference; the only
+  thing that touches the DOM.
+- **Slide surface**: the always-light canvas that previews the light PPTX deck,
+  independent of the app chrome's theme.

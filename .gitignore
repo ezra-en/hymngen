@@ -7,6 +7,8 @@ node_modules
 *.tsbuildinfo
 /.svelte-kit
 /package
+/legacy/node_modules
+/legacy/src-tauri/target
 .env
 .env.*
 !.env.example

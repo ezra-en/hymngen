@@ -4,7 +4,11 @@ const DB_NAME = 'hymnCache';
 const STORE_NAME = 'recentHymns';
 const MAX_RECENT = 5;
 
-type StoredHymn = icoHymn & { timestamp: number };
+/** Only the number and recency are stored; the Hymn itself comes from the Songbook. */
+interface StoredRecent {
+	number: number;
+	timestamp: number;
+}
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
 	return new Promise((resolve, reject) => {
@@ -51,12 +55,13 @@ export async function recordRecent(hymn: icoHymn): Promise<void> {
 	const tx = db.transaction(STORE_NAME, 'readwrite');
 	const store = tx.objectStore(STORE_NAME);
 
-	await request(store.put({ ...hymn, timestamp: Date.now() } as StoredHymn));
+	await request(store.put({ number: hymn.number, timestamp: Date.now() }));
 
 	const count = await request(store.count());
 	if (count > MAX_RECENT) {
-		const index = store.index('timestamp');
-		const oldest = await request(index.getAllKeys(undefined, count - MAX_RECENT));
+		const oldest = await request(
+			store.index('timestamp').getAllKeys(undefined, count - MAX_RECENT)
+		);
 		for (const key of oldest) store.delete(key);
 	}
 
@@ -64,15 +69,15 @@ export async function recordRecent(hymn: icoHymn): Promise<void> {
 	db.close();
 }
 
-/** List recent Hymns, most recent first. Pure read — no writes. */
-export async function listRecent(): Promise<icoHymn[]> {
+/** List recent Hymn numbers, most recent first. Pure read — no writes. */
+export async function listRecent(): Promise<number[]> {
 	if (!isAvailable()) return [];
 
 	const db = await initDB();
 	const tx = db.transaction(STORE_NAME, 'readonly');
-	const stored = await request(
+	const stored = await request<StoredRecent[]>(
 		tx.objectStore(STORE_NAME).index('timestamp').getAll(undefined, MAX_RECENT)
 	);
 	db.close();
-	return stored.toSorted((a, b) => b.timestamp - a.timestamp);
+	return stored.toSorted((a, b) => b.timestamp - a.timestamp).map((entry) => entry.number);
 }
