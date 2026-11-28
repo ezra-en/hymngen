@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Download, Maximize, Minimize } from 'lucide-react';
 import { toast } from 'sonner';
 import { arrangeSlides } from '@/lib/songbook/arrange';
-import type { icoHymn } from '@/lib/songbook/types';
+import type { icoHymn, Slide } from '@/lib/songbook/types';
 import { copySlideText, toggleFullscreen } from '@/lib/workspace/presentation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -178,6 +178,62 @@ export function SlideDeck({
 					</>
 				)}
 			</div>
+
+			<SlideOutline slides={slides} index={index} onSelect={goTo} />
 		</div>
+	);
+}
+
+function SlideOutline({
+	slides,
+	index,
+	onSelect
+}: {
+	slides: Slide[];
+	index: number;
+	onSelect: (index: number) => void;
+}) {
+	return (
+		<nav aria-label="Slide outline" className="rounded-xl border border-border bg-card p-3">
+			<div className="mb-2 flex items-baseline justify-between">
+				<h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+					Structure
+				</h2>
+				<span className="text-[11px] text-muted-foreground tabular-nums">
+					{slides.length} slides
+				</span>
+			</div>
+			<ol className="flex flex-wrap gap-1.5">
+				{slides.map((slide, slideIndex) => {
+					const active = slideIndex === index;
+					const endsSong = slide.text.trimEnd().endsWith('Ø');
+
+					return (
+						<li key={slideIndex}>
+							<button
+								type="button"
+								onClick={() => onSelect(slideIndex)}
+								aria-current={active ? 'step' : undefined}
+								title={`Slide ${slideIndex + 1}: ${slide.name}`}
+								className={cn(
+									'flex items-baseline gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors',
+									active
+										? 'border-primary bg-accent text-accent-foreground'
+										: 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+								)}
+							>
+								<span className="tabular-nums">{slideIndex + 1}</span>
+								<span>{slide.name}</span>
+								{endsSong && (
+									<span className="opacity-60" aria-label="end of song">
+										Ø
+									</span>
+								)}
+							</button>
+						</li>
+					);
+				})}
+			</ol>
+		</nav>
 	);
 }
