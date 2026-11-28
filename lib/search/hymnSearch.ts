@@ -2,13 +2,20 @@ import FlexSearch, { type IndexOptions, type IndexOptionsForDocumentSearch } fro
 import { hymnByNumber, hymns } from '@/lib/songbook/data';
 import type { icoHymn } from '@/lib/songbook/types';
 import { matchTitle, tokenize } from './fuzzy';
+import { lyricPreview } from './preview';
+
+export interface HymnMatch {
+	hymn: icoHymn;
+	/** The matched lyric line, only present for content matches. */
+	preview?: string;
+}
 
 export interface GroupedHymnResults {
-	byNumber: icoHymn[];
-	byTitle: icoHymn[];
-	byContent: icoHymn[];
+	byNumber: HymnMatch[];
+	byTitle: HymnMatch[];
+	byContent: HymnMatch[];
 	/** Typo-tolerant title matches, only for titles not already in a group. */
-	bySimilarTitle: icoHymn[];
+	bySimilarTitle: HymnMatch[];
 }
 
 interface IndexedHymn {
@@ -122,15 +129,17 @@ export function searchHymns(query: string, limit = 15): GroupedHymnResults {
 
 			if (seenHymns.has(hymn.number)) continue;
 
-			if (result.field === 'number') grouped.byNumber.push(hymn);
-			else if (result.field === 'title') grouped.byTitle.push(hymn);
-			else if (result.field === 'verseContent') grouped.byContent.push(hymn);
+			if (result.field === 'number') grouped.byNumber.push({ hymn });
+			else if (result.field === 'title') grouped.byTitle.push({ hymn });
+			else if (result.field === 'verseContent') {
+				grouped.byContent.push({ hymn, preview: lyricPreview(hymn, query) });
+			}
 			seenHymns.add(hymn.number);
 		}
 	}
 
 	grouped.byContent.sort(
-		(a, b) => (contentScores.get(b.number) ?? 0) - (contentScores.get(a.number) ?? 0)
+		(a, b) => (contentScores.get(b.hymn.number) ?? 0) - (contentScores.get(a.hymn.number) ?? 0)
 	);
 
 	// Typo tolerance is a rescue, not a permanent group. FlexSearch's title hits
@@ -152,7 +161,7 @@ export function searchHymns(query: string, limit = 15): GroupedHymnResults {
 	}
 
 	let titleFloor = Number.POSITIVE_INFINITY;
-	for (const hymn of grouped.byTitle) {
+	for (const { hymn } of grouped.byTitle) {
 		const match = matchTitle(queryTokens, titleTokensByNumber.get(hymn.number) ?? []);
 		if (match) titleFloor = Math.min(titleFloor, match.distance);
 	}
@@ -166,7 +175,7 @@ export function searchHymns(query: string, limit = 15): GroupedHymnResults {
 	grouped.bySimilarTitle = similar
 		.filter((entry) => entry.distance < titleFloor)
 		.slice(0, similarLimit)
-		.map((entry) => entry.hymn);
+		.map((entry) => ({ hymn: entry.hymn }));
 
 	return grouped;
 }

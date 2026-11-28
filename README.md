@@ -64,6 +64,11 @@ adds bounded Damerau-Levenshtein matching over title tokens for typos
 ("Ubder" → "Under His Wings"). Close matches render as their own group and only
 when they beat every exact title hit, so ordinary queries stay clean.
 
+Lyric results carry the matched line: `lib/search/preview.ts` picks the verse
+line with the exact phrase (or the most query words), trims it, and the UI
+highlights the query terms. FlexSearch stores only ids, so the preview is
+recomputed from the Hymn at grouping time.
+
 ## Export
 
 `lib/songbook/render.ts` builds the PPTX with PptxGenJS (loaded lazily in the

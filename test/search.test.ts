@@ -12,17 +12,30 @@ describe('searchHymns', () => {
 	});
 
 	it('finds hymns by number', () => {
-		expect(searchHymns('100').byNumber.map((hymn) => hymn.number)).toContain(100);
+		expect(searchHymns('100').byNumber.map((match) => match.hymn.number)).toContain(100);
 	});
 
 	it('finds hymns by title', () => {
 		const results = searchHymns('Great Is Thy Faithfulness');
-		expect(results.byTitle.map((hymn) => hymn.number)).toContain(100);
+		expect(results.byTitle.map((match) => match.hymn.number)).toContain(100);
 	});
 
 	it('finds hymns by lyric phrase', () => {
 		const results = searchHymns('strength for today and bright hope');
-		expect(results.byContent.map((hymn) => hymn.number)).toContain(100);
+		expect(results.byContent.map((match) => match.hymn.number)).toContain(100);
+	});
+
+	it('includes the matched lyric line as a preview', () => {
+		const match = searchHymns('strength for today and bright hope').byContent.find(
+			(candidate) => candidate.hymn.number === 100
+		);
+
+		expect(match?.preview).toContain('Strength for today and bright hope for tomorrow');
+	});
+
+	it('only attaches previews to lyric matches', () => {
+		expect(searchHymns('100').byNumber[0].preview).toBeUndefined();
+		expect(searchHymns('Great Is Thy Faithfulness').byTitle[0].preview).toBeUndefined();
 	});
 
 	it('never returns the same hymn twice in one group', () => {
@@ -33,7 +46,7 @@ describe('searchHymns', () => {
 			results.byContent,
 			results.bySimilarTitle
 		]) {
-			const numbers = group.map((hymn) => hymn.number);
+			const numbers = group.map((match) => match.hymn.number);
 			expect(new Set(numbers).size).toBe(numbers.length);
 		}
 	});
@@ -41,15 +54,17 @@ describe('searchHymns', () => {
 	it('offers close title matches when a word is misspelled', () => {
 		const results = searchHymns('Ubder');
 		expect(results.byTitle).toHaveLength(0);
-		expect(results.bySimilarTitle.map((hymn) => hymn.number)).toContain(529);
+		expect(results.bySimilarTitle.map((match) => match.hymn.number)).toContain(529);
 	});
 
 	it('handles an inserted-letter typo', () => {
-		expect(searchHymns('faithfullness').bySimilarTitle.map((hymn) => hymn.number)).toContain(100);
+		expect(searchHymns('faithfullness').bySimilarTitle.map((match) => match.hymn.number)).toContain(
+			100
+		);
 	});
 
 	it('handles a dropped-letter typo', () => {
-		expect(searchHymns('wigs').bySimilarTitle.map((hymn) => hymn.number)).toContain(529);
+		expect(searchHymns('wigs').bySimilarTitle.map((match) => match.hymn.number)).toContain(529);
 	});
 
 	it('does not add close matches when a title already matches', () => {
@@ -64,7 +79,7 @@ describe('searchHymns', () => {
 				...results.byTitle,
 				...results.byContent,
 				...results.bySimilarTitle
-			].map((hymn) => hymn.number);
+			].map((match) => match.hymn.number);
 
 			expect(new Set(numbers).size, query).toBe(numbers.length);
 		}
