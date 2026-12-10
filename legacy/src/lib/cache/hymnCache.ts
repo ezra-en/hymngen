@@ -1,0 +1,75 @@
+import type { icoHymn } from '$lib/songbook/types';
+
+const DB_NAME = 'hymnCache';
+const STORE_NAME = 'recentHymns';
+const MAX_RECENT = 5;
+
+type StoredHymn = icoHymn & { timestamp: number };
+
+function request<T>(req: IDBRequest<T>): Promise<T> {
+	return new Promise((resolve, reject) => {
+		req.onsuccess = () => resolve(req.result);
+		req.onerror = () => reject(req.error);
+	});
+}
+
+function txComplete(tx: IDBTransaction): Promise<void> {
+	return new Promise((resolve, reject) => {
+		tx.oncomplete = () => resolve();
+		tx.onerror = () => reject(tx.error);
+		tx.onabort = () => reject(tx.error);
+	});
+}
+
+function initDB(): Promise<IDBDatabase> {
+	return new Promise((resolve, reject) => {
+		const req = indexedDB.open(DB_NAME, 1);
+
+		req.onerror = () => reject(req.error);
+		req.onsuccess = () => resolve(req.result);
+
+		req.onupgradeneeded = (event) => {
+			const db = (event.target as IDBOpenDBRequest).result;
+			if (!db.objectStoreNames.contains(STORE_NAME)) {
+				const store = db.createObjectStore(STORE_NAME, { keyPath: 'number' });
+				store.createIndex('timestamp', 'timestamp', { unique: false });
+			}
+		};
+	});
+}
+
+/**
+ * Record a Hymn selection, evicting the oldest entry past the limit.
+ * Call this at the selection seam only — never from a derivation.
+ */
+export async function recordRecent(hymn: icoHymn): Promise<void> {
+	const db = await initDB();
+	const tx = db.transaction(STORE_NAME, 'readwrite');
+	const store = tx.objectStore(STORE_NAME);
+
+	await request(store.put({ ...hymn, timestamp: Date.now() } as StoredHymn));
+
+	const count = await request(store.count());
+	if (count > MAX_RECENT) {
+		const index = store.index('timestamp');
+		const oldest = await request(index.getAllKeys(undefined, count - MAX_RECENT));
+		for (const key of oldest) {
+			store.delete(key);
+		}
+	}
+
+	await txComplete(tx);
+	db.close();
+}
+
+/** List recent Hymns, most recent first. Pure read — no writes. */
+export async function listRecent(): Promise<icoHymn[]> {
+	const db = await initDB();
+	const tx = db.transaction(STORE_NAME, 'readonly');
+	const store = tx.objectStore(STORE_NAME);
+	const index = store.index('timestamp');
+
+	const stored = await request(index.getAll(undefined, MAX_RECENT));
+	db.close();
+	return stored.sort((a, b) => b.timestamp - a.timestamp);
+}

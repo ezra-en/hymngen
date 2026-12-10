@@ -1,8 +1,14 @@
 .DS_Store
 node_modules
 /build
+/.next
+/.vinext
+/dist
+*.tsbuildinfo
 /.svelte-kit
 /package
+/legacy/node_modules
+/legacy/src-tauri/target
 .env
 .env.*
 !.env.example
