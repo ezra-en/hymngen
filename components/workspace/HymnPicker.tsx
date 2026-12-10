@@ -74,9 +74,9 @@ export function HymnPicker({
 						</span>
 						<span className="text-sm font-semibold leading-snug">{hymn.title}</span>
 					</div>
-					<Button variant="primary" size="sm" onClick={onExport} disabled={exporting}>
+					<Button variant="secondary" size="sm" onClick={onExport} disabled={exporting}>
 						<Download className="h-4 w-4" aria-hidden="true" />
-						{exporting ? 'Generating…' : 'Download PPTX'}
+						{exporting ? 'Generating…' : 'Export PPTX'}
 					</Button>
 				</div>
 			) : (

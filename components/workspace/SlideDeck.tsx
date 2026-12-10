@@ -184,7 +184,7 @@ export function SlideDeck({
 				{slide && (
 					<>
 						<div className="flex items-start justify-between gap-3 px-[5cqw] pt-[4cqw]">
-							<p className="text-[clamp(0.65rem,1.9cqw,1.1rem)] font-semibold uppercase tracking-[0.16em] text-slide-muted">
+							<p className="font-slide-heading text-[clamp(0.65rem,1.9cqw,1.1rem)] font-semibold uppercase tracking-[0.16em] text-slide-muted">
 								<span className="tabular-nums">{hymn.number}</span>
 								<span className="mx-2 opacity-50">·</span>
 								{slide.name}
@@ -210,7 +210,7 @@ export function SlideDeck({
 
 						{!presenting && (
 							<span
-								className="absolute bottom-[3cqw] right-[4cqw] text-[clamp(0.6rem,1.7cqw,1rem)] tabular-nums text-slide-muted"
+								className="absolute bottom-[3cqw] right-[4cqw] font-slide-heading text-[clamp(0.6rem,1.7cqw,1rem)] tabular-nums text-slide-muted"
 								aria-live="polite"
 							>
 								{index + 1}/{slides.length}
@@ -266,6 +266,7 @@ function SlideControl({
 			onClick={onClick}
 			disabled={disabled}
 			aria-label={label}
+			title={label}
 			className="rounded-full p-1.5 transition-colors hover:bg-black/5 disabled:opacity-30"
 		>
 			{children}
@@ -308,7 +309,7 @@ function HymnJump({
 				aria-label="Jump to hymn number"
 				placeholder={slide ? '#' : 'Hymn #'}
 				className={cn(
-					'h-8 rounded-md border px-2 text-xs tabular-nums outline-none',
+					'h-8 rounded-md border px-2 text-base tabular-nums sm:text-xs',
 					slide
 						? 'w-14 border-slide-border bg-white/70 text-slide-foreground placeholder:text-slide-muted'
 						: 'w-20 border-input bg-card text-foreground placeholder:text-muted-foreground'

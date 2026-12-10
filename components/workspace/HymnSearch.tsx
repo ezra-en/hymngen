@@ -136,9 +136,9 @@ function ResultGroup({
 					<button
 						type="button"
 						onClick={() => onExport(hymn)}
-						aria-label={`Download ${hymn.title}`}
-						title="Download PPTX"
-						className="mr-1 mt-1 rounded p-1.5 text-muted-foreground opacity-100 transition-opacity hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover/result:opacity-100"
+						aria-label={`Export ${hymn.title} PPTX`}
+						title="Export PPTX"
+						className="mr-1 mt-1 rounded p-1.5 text-muted-foreground opacity-100 transition-opacity hover:text-foreground focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)_and_(min-width:640px)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)_and_(min-width:640px)]:group-hover/result:opacity-100"
 					>
 						<Download className="h-3.5 w-3.5" aria-hidden="true" />
 					</button>
